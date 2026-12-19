@@ -40,6 +40,7 @@
             <td class="text-right">{{ ligne.totalTtc | currency: 'EUR' }}</td>
             <td>{{ ligne.devis.statut }}</td>
             <td class="text-right">
+              <a [routerLink]="['/devis', ligne.devis.id]" class="mr-3 underline">Ouvrir</a>
               <button type="button" (click)="supprimer(ligne.devis)" class="text-red-600">
                 Supprimer
               </button>
