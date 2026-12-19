@@ -47,7 +47,9 @@
         />
         <!-- touched = l'utilisateur a quitté le champ : on n'affiche pas d'erreur trop tôt. -->
         @if (siret.invalid && siret.touched) {
-          <p class="mt-1 text-sm text-red-600">Le SIRET doit contenir exactement 14 chiffres.</p>
+          <p class="mt-1 text-sm text-red-600 dark:text-red-400">
+            Le SIRET doit contenir exactement 14 chiffres.
+          </p>
         }
       </label>
       <label class="block">
@@ -126,7 +128,7 @@
               type="button"
               (click)="supprimerLigne(i)"
               [disabled]="lignes.length === 1"
-              class="w-full rounded border p-2 text-red-600 disabled:opacity-40"
+              class="w-full rounded border p-2 text-red-600 dark:text-red-400 disabled:opacity-40"
               aria-label="Supprimer la ligne"
             >
               ✕
@@ -181,7 +183,7 @@
         </div>
 
         @for (detail of totaux().detailsTva; track detail.taux) {
-          <div class="flex justify-between text-sm text-slate-600">
+          <div class="flex justify-between text-sm text-slate-600 dark:text-slate-400">
             <dt>TVA {{ detail.taux }} % (sur {{ detail.base | currency: 'EUR' }})</dt>
             <dd>{{ detail.montant | currency: 'EUR' }}</dd>
           </div>
@@ -203,7 +205,7 @@
         <button
           type="submit"
           [disabled]="form.invalid"
-          class="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-40"
+          class="rounded bg-slate-800 dark:bg-slate-700 px-4 py-2 text-white disabled:opacity-40"
         >
           Enregistrer le devis
         </button>
@@ -219,13 +221,15 @@
         </button>
       </div>
 
-      <p class="text-xs text-slate-600">Le PDF reprend la dernière version enregistrée.</p>
+      <p class="text-xs text-slate-600 dark:text-slate-400">
+        Le PDF reprend la dernière version enregistrée.
+      </p>
 
       @if (message()) {
-        <p class="text-sm text-green-700">{{ message() }}</p>
+        <p class="text-sm text-green-700 dark:text-green-400">{{ message() }}</p>
       }
       @if (erreur()) {
-        <p class="text-sm text-red-600">{{ erreur() }}</p>
+        <p class="text-sm text-red-600 dark:text-red-400">{{ erreur() }}</p>
       }
     </div>
   </form>

@@ -1,1 +1,16 @@
 @import "tailwindcss";
+/* Redéfinit la variante « dark: » : elle s'active quand un parent porte la classe .dark
+   (et non plus selon le réglage du système). Le bouton ajoutera/retirera cette classe sur <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  /* Le navigateur dessine ses propres contrôles (champs, listes, calendrier) en sombre. */
+  .dark {
+    color-scheme: dark;
+  }
+
+  /* En sombre, toutes les bordures passent à un gris moyen au lieu du texte clair. */
+  .dark * {
+    border-color: var(--color-slate-600);
+  }
+}
