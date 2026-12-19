@@ -8,6 +8,7 @@ import { map } from 'rxjs';
 import { Devis, TauxTva, Unite } from '../../models/devis.model';
 import { CalculDevis } from '../../services/calcul-devis';
 import { StockageDevis } from '../../services/stockage-devis';
+import { ExportPdf } from '../../services/export-pdf';
 
 // Donne une date au format "2026-12-19" (celui de notre modèle), à partir d'un objet Date.
 // 'sv-SE' (suédois) est un petit truc : cette langue écrit les dates dans ce format.
@@ -27,6 +28,7 @@ export class Editeur {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly calcul = inject(CalculDevis);
   private readonly stockage = inject(StockageDevis);
+  private readonly exportPdf = inject(ExportPdf);
   // ActivatedRoute donne accès à l'adresse actuelle, dont le paramètre ":id".
   private readonly route = inject(ActivatedRoute);
   // Vrai sur /devis/nouveau, faux sur /devis/:id. Calculé une fois : la page est recréée quand on change de route.
@@ -43,6 +45,12 @@ export class Editeur {
 
   // Le message de confirmation affiché sous le bouton.
   readonly message = signal('');
+
+  // Vrai dès que le devis existe dans le stockage : le bouton PDF s'active alors.
+  readonly peutTelecharger = signal(false);
+
+  // Le message d'erreur affiché si le PDF n'a pas pu être créé.
+  readonly erreur = signal('');
 
   // Les choix des listes déroulantes.
   readonly unites: Unite[] = ['heure', 'jour', 'forfait', 'pièce', 'm²', 'km'];
@@ -124,6 +132,7 @@ export class Editeur {
     this.stockage.memoriserEmetteur(devis.emetteur);
     this.message.set(`Devis ${devis.numero} enregistré.`);
     this.titre.set(`Devis ${devis.numero}`);
+    this.peutTelecharger.set(true);
   }
 
   // Remet l'éditeur dans l'état d'un devis tout neuf.
@@ -146,6 +155,30 @@ export class Editeur {
     this.devisEnCours = null;
     this.message.set('');
     this.titre.set('Nouveau devis');
+    this.peutTelecharger.set(false);
+    this.erreur.set('');
+  }
+
+  // Télécharge le PDF de la dernière version enregistrée du devis.
+  async telechargerPdf(): Promise<void> {
+    // Sécurité : sans devis enregistré, il n'y a rien à télécharger.
+    if (!this.devisEnCours) {
+      return;
+    }
+    // On relit le devis dans le stockage : le PDF reflète toujours ce qui est enregistré.
+    const devis = this.stockage.trouver(this.devisEnCours.id);
+    if (!devis) {
+      return;
+    }
+
+    this.erreur.set('');
+    // try/catch : si quelque chose échoue (chargement de pdfmake, par exemple),
+    // on affiche un message au lieu de laisser l'erreur passer en silence.
+    try {
+      await this.exportPdf.telecharger(devis);
+    } catch {
+      this.erreur.set("Le PDF n'a pas pu être créé. Vérifie ta connexion et réessaie.");
+    }
   }
 
   // Le constructeur s'exécute une fois, à la création de la page.
@@ -181,6 +214,8 @@ export class Editeur {
     // On retient l'identité : le prochain "Enregistrer" met ce devis à jour, il n'en crée pas un autre.
     this.devisEnCours = { id: devis.id, numero: devis.numero };
     this.titre.set(`Devis ${devis.numero}`);
+    // Un devis rouvert est forcément déjà enregistré.
+    this.peutTelecharger.set(true);
   }
 
   private preremplirEmetteur(): void {
