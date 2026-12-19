@@ -1,5 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+
+import { Theme } from './services/theme';
 
 @Component({
   selector: 'app-root',
@@ -9,4 +11,6 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 })
 export class App {
   protected readonly title = signal('outil-devis');
+
+  protected readonly theme = inject(Theme);
 }
