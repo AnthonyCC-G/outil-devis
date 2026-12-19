@@ -109,4 +109,25 @@ describe('StockageDevis', () => {
       expect(service.lireEmetteur()).toEqual(emetteur);
     });
   });
+
+  describe('duplication', () => {
+    it('crée une copie avec une nouvelle identité et un nouveau numéro', () => {
+      const annee = new Date().getFullYear();
+      const numero = service.attribuerNumero(annee); // 001
+      service.enregistrer(creerDevis('a', numero));
+
+      const copie = service.dupliquer('a');
+
+      expect(copie?.id).not.toBe('a');
+      expect(copie?.numero).toBe(`DEV-${annee}-002`);
+      expect(copie?.client).toEqual(service.trouver('a')?.client);
+      // L'original est toujours là : il y a maintenant deux devis.
+      expect(service.devis().length).toBe(2);
+    });
+
+    it('renvoie undefined si le devis à dupliquer n’existe pas', () => {
+      expect(service.dupliquer('inconnu')).toBeUndefined();
+      expect(service.devis()).toEqual([]);
+    });
+  });
 });

@@ -37,6 +37,34 @@ export class StockageDevis {
     this.sauvegarder(this.liste().filter((d) => d.id !== id));
   }
 
+  // Crée une copie d'un devis : même contenu, mais nouvelle identité et nouvelles dates.
+  // Renvoie la copie, ou undefined si le devis d'origine n'existe pas.
+  dupliquer(id: string): Devis | undefined {
+    const original = this.trouver(id);
+    if (!original) {
+      return undefined;
+    }
+
+    const aujourdhui = new Date();
+    const validite = new Date();
+    validite.setDate(validite.getDate() + 30); // valable 30 jours, comme un nouveau devis
+
+    const copie: Devis = {
+      // structuredClone fabrique une copie indépendante, y compris du tableau de lignes :
+      // modifier la copie ne touchera jamais l'original.
+      ...structuredClone(original),
+      id: crypto.randomUUID(),
+      // Un nouveau numéro, attribué par le compteur de l'année en cours.
+      numero: this.attribuerNumero(aujourdhui.getFullYear()),
+      dateCreation: aujourdhui.toLocaleDateString('sv-SE'),
+      dateValidite: validite.toLocaleDateString('sv-SE'),
+      statut: 'brouillon',
+    };
+
+    this.enregistrer(copie);
+    return copie;
+  }
+
   // Attribue le numéro suivant pour une année : DEV-2026-001, DEV-2026-002...
   // Le compteur est stocké à part et ne recule JAMAIS, même si on supprime un devis :
   // un numéro supprimé n'est pas réutilisé (traçabilité en cas d'audit).
