@@ -65,4 +65,41 @@ describe('ExportPdf', () => {
     const texte = JSON.stringify(service.construireDefinition(creerDevis([ligne], true)).content);
     expect(texte).not.toContain('20 %');
   });
+
+  const ligne: LigneDevis = {
+    description: 'Développement',
+    quantite: 10,
+    unite: 'heure',
+    prixUnitaireHt: 50,
+    tauxTva: 20,
+  };
+
+  it('écrit le total TTC', () => {
+    const texte = JSON.stringify(service.construireDefinition(creerDevis([ligne])).content);
+    expect(texte).toContain('Total TTC');
+    expect(texte).toContain('600,00 €');
+  });
+
+  it('écrit la remise et le total qui en découle', () => {
+    // 500 - 10 % = 450 HT, puis 90 de TVA : 540 TTC.
+    const devis = { ...creerDevis([ligne]), remiseGlobalePct: 10 };
+    const texte = JSON.stringify(service.construireDefinition(devis).content);
+    expect(texte).toContain('Remise (10 %)');
+    expect(texte).toContain('540,00 €');
+  });
+
+  it('écrit la mention légale en franchise en base', () => {
+    const texte = JSON.stringify(service.construireDefinition(creerDevis([ligne], true)).content);
+    expect(texte).toContain('article 293 B du CGI');
+  });
+
+  it('écrit les conditions seulement si elles existent', () => {
+    const avec = { ...creerDevis([ligne]), conditions: 'Paiement à 30 jours' };
+    expect(JSON.stringify(service.construireDefinition(avec).content)).toContain(
+      'Paiement à 30 jours',
+    );
+    expect(JSON.stringify(service.construireDefinition(creerDevis([ligne])).content)).not.toContain(
+      'Conditions',
+    );
+  });
 });
