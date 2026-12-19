@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ExportPdf } from '../../services/export-pdf';
 
 import { Editeur } from './editeur';
 
@@ -76,5 +77,39 @@ describe('Editeur', () => {
 
     const devis = JSON.parse(localStorage.getItem('outil-devis.devis') ?? '[]');
     expect(devis.length).toBe(2);
+  });
+
+  it('n’active le bouton PDF qu’une fois le devis enregistré', () => {
+    expect(component.peutTelecharger()).toBe(false);
+
+    component.form.patchValue({
+      emetteur,
+      client: { nom: 'Client', adresse: '2 rue du Test' },
+    });
+    component.lignes.at(0).patchValue({ description: 'Prestation' });
+    component.enregistrer();
+    expect(component.peutTelecharger()).toBe(true);
+
+    component.viderFormulaire();
+    expect(component.peutTelecharger()).toBe(false);
+  });
+
+  it('télécharge le PDF du devis enregistré', async () => {
+    // spyOn "espionne" la méthode : on vérifie qu'elle est appelée, sans créer de vrai PDF.
+    const espion = vi.spyOn(TestBed.inject(ExportPdf), 'telecharger').mockResolvedValue();
+
+    component.form.patchValue({
+      emetteur,
+      client: { nom: 'Client', adresse: '2 rue du Test' },
+    });
+    component.lignes.at(0).patchValue({ description: 'Prestation' });
+    component.enregistrer();
+
+    await component.telechargerPdf();
+
+    expect(espion).toHaveBeenCalledTimes(1);
+    expect(espion).toHaveBeenCalledWith(
+      expect.objectContaining({ client: { nom: 'Client', adresse: '2 rue du Test' } }),
+    );
   });
 });
