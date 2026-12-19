@@ -1,9 +1,81 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+
+import { TauxTva, Unite } from '../../models/devis.model';
+
+// Donne une date au format "2026-12-19" (celui de notre modèle), à partir d'un objet Date.
+// 'sv-SE' (suédois) est un petit truc : cette langue écrit les dates dans ce format.
+function formaterDate(date: Date): string {
+  return date.toLocaleDateString('sv-SE');
+}
 
 @Component({
   selector: 'app-editeur',
-  imports: [],
+  imports: [ReactiveFormsModule],
   templateUrl: './editeur.html',
   styleUrl: './editeur.scss',
 })
-export class Editeur {}
+export class Editeur {
+  // inject() récupère le "fabricant de formulaires" fourni par Angular.
+  // NonNullable : un champ vidé redevient '' et non null, ce qui simplifie le typage.
+  private readonly fb = inject(NonNullableFormBuilder);
+
+  // Les choix des listes déroulantes.
+  readonly unites: Unite[] = ['heure', 'jour', 'forfait', 'pièce', 'm²', 'km'];
+  readonly tauxTva: TauxTva[] = [20, 10, 5.5, 0];
+
+  readonly form = this.fb.group({
+    dateCreation: [formaterDate(new Date()), Validators.required],
+    dateValidite: [this.dateDans30Jours(), Validators.required],
+    emetteur: this.fb.group({
+      nom: ['', Validators.required],
+      siret: ['', [Validators.required, Validators.pattern(/^\d{14}$/)]], // 14 chiffres
+      adresse: ['', Validators.required],
+    }),
+    client: this.fb.group({
+      nom: ['', Validators.required],
+      adresse: ['', Validators.required],
+    }),
+    // Une liste de lignes, qui démarre avec une ligne vide.
+    lignes: this.fb.array([this.creerLigne()]),
+    remiseGlobalePct: [0, [Validators.min(0), Validators.max(100)]],
+    franchiseTva: [false],
+    conditions: [''],
+  });
+
+  // Un raccourci : "this.lignes" au lieu de "this.form.controls.lignes".
+  get lignes() {
+    return this.form.controls.lignes;
+  }
+
+  // Raccourci pour le champ SIRET : plus lisible dans le HTML.
+  get siret() {
+    return this.form.controls.emetteur.controls.siret;
+  }
+
+
+  ajouterLigne(): void {
+    this.lignes.push(this.creerLigne());
+  }
+
+  supprimerLigne(index: number): void {
+    this.lignes.removeAt(index);
+  }
+
+  // Fabrique le groupe de champs d'UNE ligne de devis.
+  private creerLigne() {
+    return this.fb.group({
+      description: ['', Validators.required],
+      quantite: [1, [Validators.required, Validators.min(0)]],
+      unite: ['heure' as Unite],
+      prixUnitaireHt: [0, [Validators.required, Validators.min(0)]],
+      tauxTva: [20 as TauxTva],
+    });
+  }
+
+  private dateDans30Jours(): string {
+    const date = new Date();
+    date.setDate(date.getDate() + 30);
+    return formaterDate(date);
+  }
+}
