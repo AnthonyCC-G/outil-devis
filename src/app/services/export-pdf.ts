@@ -1,7 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-// "import type" : on n'importe que la forme (le type) de la définition, pas le code de pdfmake.
-// Rien de pdfmake ne sera donc chargé tant qu'on n'a pas cliqué sur « Télécharger ».
-import type { TDocumentDefinitions } from 'pdfmake/interfaces';
+import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { CalculDevis } from './calcul-devis';
 
 import { Devis } from '../models/devis.model';
@@ -24,12 +22,66 @@ function formaterMontant(montant: number): string {
     .replace(/[\u202f\u00a0]/g, ' ');
 }
 
+// Une cellule de tableau dont le texte est aligné à droite (pour les montants).
+function aDroite(texte: string): TableCell {
+  return { text: texte, alignment: 'right' };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ExportPdf {
   // Le service de calcul : on lui demandera le total de chaque ligne.
   private readonly calcul = inject(CalculDevis);
   // Décrit le document PDF à partir d'un devis. Rien n'est téléchargé ici.
   construireDefinition(devis: Devis): TDocumentDefinitions {
+    // Tous les totaux viennent du service de calcul, comme à l'écran.
+    const totaux = this.calcul.calculerTotaux(devis);
+
+    // Le bloc des totaux : une liste de lignes [libellé, montant].
+    // On l'assemble pas à pas, car certaines lignes n'existent que dans certains cas.
+    const lignesTotaux: TableCell[][] = [
+      ['Total HT', aDroite(formaterMontant(totaux.totalHtBrut))],
+    ];
+
+    // La remise n'apparaît que s'il y en a une.
+    if (devis.remiseGlobalePct > 0) {
+      lignesTotaux.push(
+        [
+          `Remise (${devis.remiseGlobalePct.toLocaleString('fr-FR')} %)`,
+          aDroite(`− ${formaterMontant(totaux.montantRemise)}`),
+        ],
+        ['Total HT après remise', aDroite(formaterMontant(totaux.totalHtNet))],
+      );
+    }
+
+    // Une ligne de TVA par taux. En franchise en base, la liste est vide : rien ne s'ajoute.
+    for (const detail of totaux.detailsTva) {
+      lignesTotaux.push([
+        `TVA ${detail.taux.toLocaleString('fr-FR')} %`,
+        aDroite(formaterMontant(detail.montant)),
+      ]);
+    }
+
+    lignesTotaux.push([
+      { text: 'Total TTC', bold: true },
+      { text: formaterMontant(totaux.totalTtc), bold: true, alignment: 'right' },
+    ]);
+
+    // Les textes du bas de page : mention légale et conditions, seulement s'ils existent.
+    const notes: Content[] = [];
+    if (devis.franchiseTva) {
+      notes.push({
+        text: 'TVA non applicable, article 293 B du CGI.',
+        italics: true,
+        margin: [0, 15, 0, 0],
+      });
+    }
+    // trim() retire les espaces : des conditions réduites à des espaces comptent pour vides.
+    if (devis.conditions.trim()) {
+      notes.push(
+        { text: 'Conditions', style: 'sousTitre', margin: [0, 15, 0, 4] },
+        devis.conditions,
+      );
+    }
     return {
       // "content" : tout ce qui s'affiche dans le PDF, de haut en bas.
       content: [
@@ -87,9 +139,25 @@ export class ExportPdf {
               ]),
             ],
           },
+
           margin: [0, 20, 0, 0],
         },
+        {
+          // Une colonne vide à gauche pousse le tableau des totaux contre le bord droit.
+          columns: [
+            { text: '', width: '*' },
+            {
+              width: 'auto',
+              table: { widths: [150, 90], body: lignesTotaux },
+              layout: 'noBorders',
+            },
+          ],
+          margin: [0, 15, 0, 0],
+        },
+        // Les "..." étalent le contenu de la liste "notes" à cet endroit.
+        ...notes,
       ],
+
       // Les "styles" nommés, réutilisables avec style: '...'
       styles: {
         titre: { fontSize: 20, bold: true, margin: [0, 0, 0, 10] },
