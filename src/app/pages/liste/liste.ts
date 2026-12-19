@@ -48,6 +48,11 @@ export class Liste {
   // Vrai s'il n'existe aucun devis du tout (différent de "aucun résultat de recherche").
   readonly aucunDevis = computed(() => this.stockage.devis().length === 0);
 
+  dupliquer(devis: Devis): void {
+    // La copie apparaît d'elle-même dans le tableau : la liste est un signal.
+    this.stockage.dupliquer(devis.id);
+  }
+
   supprimer(devis: Devis): void {
     // confirm() ouvre la boîte "OK / Annuler" du navigateur et renvoie true si OK.
     const ok = confirm(
