@@ -1,6 +1,9 @@
 <div class="mb-4 flex items-center justify-between gap-4">
   <h2 class="text-lg font-semibold">Mes devis</h2>
-  <a routerLink="/devis/nouveau" class="rounded bg-slate-800 px-3 py-2 text-sm text-white">
+  <a
+    routerLink="/devis/nouveau"
+    class="rounded bg-slate-800 dark:bg-slate-700 px-3 py-2 text-sm text-white"
+  >
     + Nouveau devis
   </a>
 </div>
@@ -44,7 +47,11 @@
               <button type="button" (click)="dupliquer(ligne.devis)" class="mr-3 underline">
                 Dupliquer
               </button>
-              <button type="button" (click)="supprimer(ligne.devis)" class="text-red-600">
+              <button
+                type="button"
+                (click)="supprimer(ligne.devis)"
+                class="text-red-600 dark:text-red-400"
+              >
                 Supprimer
               </button>
             </td>
