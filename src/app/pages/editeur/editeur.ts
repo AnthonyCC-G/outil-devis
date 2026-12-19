@@ -1,3 +1,4 @@
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,7 +17,7 @@ function formaterDate(date: Date): string {
 
 @Component({
   selector: 'app-editeur',
-  imports: [ReactiveFormsModule, CurrencyPipe],
+  imports: [ReactiveFormsModule, CurrencyPipe, RouterLink],
   templateUrl: './editeur.html',
   styleUrl: './editeur.scss',
 })
@@ -26,6 +27,14 @@ export class Editeur {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly calcul = inject(CalculDevis);
   private readonly stockage = inject(StockageDevis);
+  // ActivatedRoute donne accès à l'adresse actuelle, dont le paramètre ":id".
+  private readonly route = inject(ActivatedRoute);
+
+  // Le titre de la page : "Nouveau devis", puis "Devis DEV-2026-001" une fois connu.
+  readonly titre = signal('Nouveau devis');
+
+  // Vrai si l'adresse contient un id qui ne correspond à aucun devis stocké.
+  readonly introuvable = signal(false);
 
   // L'identité du devis en cours : vide tant qu'on n'a jamais enregistré.
   private devisEnCours: { id: string; numero: string } | null = null;
@@ -110,6 +119,39 @@ export class Editeur {
 
     this.stockage.enregistrer(devis);
     this.message.set(`Devis ${devis.numero} enregistré.`);
+    this.titre.set(`Devis ${devis.numero}`);
+  }
+
+  // Le constructeur s'exécute une fois, à la création de la page.
+  constructor() {
+    // Sur /devis/nouveau il n'y a pas d'id : get('id') renvoie null et on ne fait rien.
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.charger(id);
+    }
+  }
+
+  // Remplit le formulaire avec un devis déjà enregistré.
+  private charger(id: string): void {
+    const devis = this.stockage.trouver(id);
+    if (!devis) {
+      this.introuvable.set(true);
+      return;
+    }
+
+    // Le formulaire démarre avec UNE ligne vide : on l'ajuste au nombre de lignes du devis.
+    this.lignes.clear();
+    for (let i = 0; i < devis.lignes.length; i++) {
+      this.lignes.push(this.creerLigne());
+    }
+
+    // patchValue remplit les champs avec les valeurs du devis.
+    // Les propriétés sans champ (id, numero, statut) sont simplement ignorées.
+    this.form.patchValue(devis);
+
+    // On retient l'identité : le prochain "Enregistrer" met ce devis à jour, il n'en crée pas un autre.
+    this.devisEnCours = { id: devis.id, numero: devis.numero };
+    this.titre.set(`Devis ${devis.numero}`);
   }
 
   ajouterLigne(): void {
