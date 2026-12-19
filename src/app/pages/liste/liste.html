@@ -27,7 +27,7 @@
           <th>Date</th>
           <th>Client</th>
           <th class="text-right">Total TTC</th>
-          <th>Statut</th>
+          <th class="pl-4">Statut</th>
           <th></th>
         </tr>
       </thead>
@@ -38,7 +38,7 @@
             <td>{{ ligne.devis.dateCreation | date: 'dd/MM/yyyy' }}</td>
             <td>{{ ligne.devis.client.nom }}</td>
             <td class="text-right">{{ ligne.totalTtc | currency: 'EUR' }}</td>
-            <td>{{ ligne.devis.statut }}</td>
+            <td class="pl-4">{{ ligne.devis.statut }}</td>
             <td class="text-right">
               <a [routerLink]="['/devis', ligne.devis.id]" class="mr-3 underline">Ouvrir</a>
               <button type="button" (click)="supprimer(ligne.devis)" class="text-red-600">
