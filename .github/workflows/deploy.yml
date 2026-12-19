@@ -1,0 +1,59 @@
+# Publie l'application sur GitHub Pages à chaque mise à jour de la branche main.
+name: Déploiement GitHub Pages
+
+on:
+  # Se déclenche quand main reçoit un commit (donc au merge de develop, v1.0.0).
+  push:
+    branches: [main]
+  # Permet aussi de le lancer à la main depuis l'onglet Actions de GitHub.
+  workflow_dispatch:
+
+# Les droits donnés au workflow : lire le code, et publier sur Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Si deux publications se lancent en même temps, la plus récente remplace l'ancienne.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  # Job 1 : vérifier que tout est au vert, puis fabriquer le site.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Récupère le code du dépôt.
+      - uses: actions/checkout@v4
+
+      # Installe Node dans la même version que sur ton poste (majeure 24).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # Installe exactement les versions du package-lock.json (plus fiable que npm install).
+      - run: npm ci
+
+      # Les tests passent d'abord : s'ils échouent, rien n'est publié.
+      - run: npx ng test --no-watch
+
+      # Construit la version de production, avec le bon base href.
+      - run: npm run build:pages
+
+      # Emballe le dossier construit pour l'envoyer à Pages.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/outil-devis/browser
+
+  # Job 2 : publier. Il ne démarre que si le job « build » a réussi.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
