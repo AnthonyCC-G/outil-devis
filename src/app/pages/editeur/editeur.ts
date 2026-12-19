@@ -1,11 +1,12 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { map } from 'rxjs';
 
-import { TauxTva, Unite } from '../../models/devis.model';
+import { Devis, TauxTva, Unite } from '../../models/devis.model';
 import { CalculDevis } from '../../services/calcul-devis';
+import { StockageDevis } from '../../services/stockage-devis';
 
 // Donne une date au format "2026-12-19" (celui de notre modèle), à partir d'un objet Date.
 // 'sv-SE' (suédois) est un petit truc : cette langue écrit les dates dans ce format.
@@ -24,6 +25,13 @@ export class Editeur {
   // NonNullable : un champ vidé redevient '' et non null, ce qui simplifie le typage.
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly calcul = inject(CalculDevis);
+  private readonly stockage = inject(StockageDevis);
+
+  // L'identité du devis en cours : vide tant qu'on n'a jamais enregistré.
+  private devisEnCours: { id: string; numero: string } | null = null;
+
+  // Le message de confirmation affiché sous le bouton.
+  readonly message = signal('');
 
   // Les choix des listes déroulantes.
   readonly unites: Unite[] = ['heure', 'jour', 'forfait', 'pièce', 'm²', 'km'];
@@ -73,6 +81,35 @@ export class Editeur {
   // Raccourci pour le champ SIRET : plus lisible dans le HTML.
   get siret() {
     return this.form.controls.emetteur.controls.siret;
+  }
+
+  enregistrer(): void {
+    // Sécurité : même si le bouton est désactivé, on ne stocke jamais un formulaire invalide.
+    if (this.form.invalid) {
+      return;
+    }
+
+    // Premier enregistrement : on attribue un identifiant unique et le numéro suivant.
+    // Aux suivants, on réutilise les mêmes : le devis est mis à jour, pas dupliqué.
+    if (!this.devisEnCours) {
+      // "2026-12-19".slice(0, 4) donne "2026", et Number() le transforme en nombre.
+      const annee = Number(this.form.controls.dateCreation.value.slice(0, 4));
+      this.devisEnCours = {
+        id: crypto.randomUUID(),
+        numero: this.stockage.attribuerNumero(annee),
+      };
+    }
+
+    // Les "..." étalent le contenu d'un objet dans un autre :
+    // on réunit les valeurs du formulaire, l'identité du devis et le statut.
+    const devis: Devis = {
+      ...this.form.getRawValue(),
+      ...this.devisEnCours,
+      statut: 'brouillon',
+    };
+
+    this.stockage.enregistrer(devis);
+    this.message.set(`Devis ${devis.numero} enregistré.`);
   }
 
   ajouterLigne(): void {
