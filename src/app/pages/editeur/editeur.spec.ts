@@ -53,4 +53,28 @@ describe('Editeur', () => {
     const stocke = JSON.parse(localStorage.getItem('outil-devis.emetteur') ?? 'null');
     expect(stocke).toEqual(emetteur);
   });
+
+  it('repart d’un devis vierge après avoir vidé le formulaire', () => {
+    component.form.patchValue({
+      emetteur,
+      client: { nom: 'Client', adresse: '2 rue du Test' },
+    });
+    component.lignes.at(0).patchValue({ description: 'Prestation' });
+    component.enregistrer();
+
+    component.viderFormulaire();
+
+    // Le formulaire est vide donc invalide, mais l'émetteur mémorisé est de retour.
+    expect(component.form.invalid).toBe(true);
+    expect(component.form.controls.emetteur.getRawValue()).toEqual(emetteur);
+    expect(component.titre()).toBe('Nouveau devis');
+
+    // On remplit et on enregistre : cela doit créer un SECOND devis, pas écraser le premier.
+    component.form.patchValue({ client: { nom: 'Autre client', adresse: '3 rue du Test' } });
+    component.lignes.at(0).patchValue({ description: 'Autre prestation' });
+    component.enregistrer();
+
+    const devis = JSON.parse(localStorage.getItem('outil-devis.devis') ?? '[]');
+    expect(devis.length).toBe(2);
+  });
 });

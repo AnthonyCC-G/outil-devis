@@ -1,6 +1,13 @@
 <div class="mb-4 flex items-center justify-between gap-4">
   <h2 class="text-lg font-semibold">{{ titre() }}</h2>
-  <a routerLink="/devis" class="text-sm underline">← Retour à la liste</a>
+  <div class="flex gap-4 text-sm">
+    @if (estNouveau) {
+      <button type="button" (click)="viderFormulaire()" class="underline">
+        Vider le formulaire
+      </button>
+    }
+    <a routerLink="/devis" class="underline">← Retour à la liste</a>
+  </div>
 </div>
 
 @if (introuvable()) {

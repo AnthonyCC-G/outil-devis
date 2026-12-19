@@ -29,6 +29,8 @@ export class Editeur {
   private readonly stockage = inject(StockageDevis);
   // ActivatedRoute donne accès à l'adresse actuelle, dont le paramètre ":id".
   private readonly route = inject(ActivatedRoute);
+  // Vrai sur /devis/nouveau, faux sur /devis/:id. Calculé une fois : la page est recréée quand on change de route.
+  readonly estNouveau = !this.route.snapshot.paramMap.get('id');
 
   // Le titre de la page : "Nouveau devis", puis "Devis DEV-2026-001" une fois connu.
   readonly titre = signal('Nouveau devis');
@@ -122,6 +124,28 @@ export class Editeur {
     this.stockage.memoriserEmetteur(devis.emetteur);
     this.message.set(`Devis ${devis.numero} enregistré.`);
     this.titre.set(`Devis ${devis.numero}`);
+  }
+
+  // Remet l'éditeur dans l'état d'un devis tout neuf.
+  viderFormulaire(): void {
+    // Une seule ligne vide, comme au premier affichage.
+    this.lignes.clear();
+    this.ajouterLigne();
+
+    // reset() remet chaque champ à sa valeur de départ (vide, 0, false...).
+    this.form.reset();
+    // Mais les dates de départ dataient de l'ouverture de la page : on les remet à aujourd'hui.
+    this.form.patchValue({
+      dateCreation: formaterDate(new Date()),
+      dateValidite: this.dateDans30Jours(),
+    });
+    // L'émetteur mémorisé redevient pré-rempli, comme sur un nouveau devis.
+    this.preremplirEmetteur();
+
+    // On oublie l'identité du devis précédent : le prochain enregistrement créera un NOUVEAU devis.
+    this.devisEnCours = null;
+    this.message.set('');
+    this.titre.set('Nouveau devis');
   }
 
   // Le constructeur s'exécute une fois, à la création de la page.
