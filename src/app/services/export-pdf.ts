@@ -166,4 +166,25 @@ export class ExportPdf {
       },
     };
   }
+
+  // Génère le PDF et lance son téléchargement dans le navigateur.
+  // "async" : la méthode attend des opérations lentes (chargement de pdfmake, création du PDF).
+  async telecharger(devis: Devis): Promise<void> {
+    // import() dynamique : pdfmake et ses polices ne sont téléchargés qu'à ce moment,
+    // au premier clic, et non au chargement de l'application (la bibliothèque est lourde).
+    // Promise.all les charge en parallèle, et "await" attend que les deux soient arrivés.
+    const [moduleOutil, moduleVfs] = await Promise.all([
+      import('pdfmake/build/pdfmake'),
+      import('pdfmake/build/vfs_fonts'),
+    ]);
+
+    // pdfmake est un module ancien : son contenu utile se trouve dans "default".
+    const pdfMake = moduleOutil.default;
+
+    // On donne à pdfmake les fichiers de police (Roboto) pour qu'il puisse écrire du texte.
+    pdfMake.addVirtualFileSystem(moduleVfs.default);
+
+    // On construit le PDF à partir de la définition, puis on le télécharge sous "DEV-2026-001.pdf".
+    await pdfMake.createPdf(this.construireDefinition(devis)).download(`${devis.numero}.pdf`);
+  }
 }
