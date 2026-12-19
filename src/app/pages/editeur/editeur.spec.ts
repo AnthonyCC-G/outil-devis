@@ -1,13 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { Editeur } from './editeur';
-import { provideRouter } from '@angular/router';
 
 describe('Editeur', () => {
   let component: Editeur;
   let fixture: ComponentFixture<Editeur>;
 
+  const emetteur = { nom: 'Anthony', siret: '12345678900012', adresse: '1 rue de Lille' };
+
   beforeEach(async () => {
+    // On part d'un navigateur "neuf" : aucun émetteur mémorisé, aucun devis.
+    localStorage.clear();
+
     await TestBed.configureTestingModule({
       imports: [Editeur],
       // Un routeur vide suffit : on ne teste pas la navigation, seulement que la page se crée.
@@ -19,7 +24,33 @@ describe('Editeur', () => {
     await fixture.whenStable();
   });
 
+  // On nettoie après chaque test pour ne rien laisser dans le localStorage.
+  afterEach(() => localStorage.clear());
+
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('préremplit l’émetteur mémorisé pour un nouveau devis', () => {
+    localStorage.setItem('outil-devis.emetteur', JSON.stringify(emetteur));
+
+    // Un second composant, créé APRÈS avoir rempli le localStorage : il le lit au démarrage.
+    const autre = TestBed.createComponent(Editeur).componentInstance;
+
+    expect(autre.form.controls.emetteur.getRawValue()).toEqual(emetteur);
+  });
+
+  it('mémorise l’émetteur à l’enregistrement', () => {
+    // On remplit juste ce qu'il faut pour rendre le formulaire valide.
+    component.form.patchValue({
+      emetteur,
+      client: { nom: 'Client', adresse: '2 rue du Test' },
+    });
+    component.lignes.at(0).patchValue({ description: 'Prestation' });
+
+    component.enregistrer();
+
+    const stocke = JSON.parse(localStorage.getItem('outil-devis.emetteur') ?? 'null');
+    expect(stocke).toEqual(emetteur);
   });
 });

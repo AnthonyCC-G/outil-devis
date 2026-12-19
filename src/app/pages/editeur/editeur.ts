@@ -118,16 +118,21 @@ export class Editeur {
     };
 
     this.stockage.enregistrer(devis);
+    // On retient l'émetteur : il sera pré-rempli sur les prochains devis.
+    this.stockage.memoriserEmetteur(devis.emetteur);
     this.message.set(`Devis ${devis.numero} enregistré.`);
     this.titre.set(`Devis ${devis.numero}`);
   }
 
   // Le constructeur s'exécute une fois, à la création de la page.
   constructor() {
-    // Sur /devis/nouveau il n'y a pas d'id : get('id') renvoie null et on ne fait rien.
+    // Sur /devis/nouveau il n'y a pas d'id : get('id') renvoie null.
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.charger(id);
+    } else {
+      // Nouveau devis : on pré-remplit l'émetteur avec celui du dernier devis enregistré.
+      this.preremplirEmetteur();
     }
   }
 
@@ -152,6 +157,14 @@ export class Editeur {
     // On retient l'identité : le prochain "Enregistrer" met ce devis à jour, il n'en crée pas un autre.
     this.devisEnCours = { id: devis.id, numero: devis.numero };
     this.titre.set(`Devis ${devis.numero}`);
+  }
+
+  private preremplirEmetteur(): void {
+    const emetteur = this.stockage.lireEmetteur();
+    // lireEmetteur() renvoie null si rien n'a encore été mémorisé : on ne fait alors rien.
+    if (emetteur) {
+      this.form.controls.emetteur.patchValue(emetteur);
+    }
   }
 
   ajouterLigne(): void {
