@@ -1,7 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { map } from 'rxjs';
 
 import { TauxTva, Unite } from '../../models/devis.model';
+import { CalculDevis } from '../../services/calcul-devis';
 
 // Donne une date au format "2026-12-19" (celui de notre modèle), à partir d'un objet Date.
 // 'sv-SE' (suédois) est un petit truc : cette langue écrit les dates dans ce format.
@@ -11,7 +15,7 @@ function formaterDate(date: Date): string {
 
 @Component({
   selector: 'app-editeur',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, CurrencyPipe],
   templateUrl: './editeur.html',
   styleUrl: './editeur.scss',
 })
@@ -19,6 +23,7 @@ export class Editeur {
   // inject() récupère le "fabricant de formulaires" fourni par Angular.
   // NonNullable : un champ vidé redevient '' et non null, ce qui simplifie le typage.
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly calcul = inject(CalculDevis);
 
   // Les choix des listes déroulantes.
   readonly unites: Unite[] = ['heure', 'jour', 'forfait', 'pièce', 'm²', 'km'];
@@ -43,6 +48,23 @@ export class Editeur {
     conditions: [''],
   });
 
+  // À chaque modification du formulaire, on relit ses valeurs complètes (getRawValue)
+  // et on les range dans un signal. initialValue = les valeurs au démarrage.
+  private readonly valeurs = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    { initialValue: this.form.getRawValue() },
+  );
+
+  // Les totaux : recalculés automatiquement dès que "valeurs" change.
+  readonly totaux = computed(() => {
+    const v = this.valeurs();
+    return this.calcul.calculerTotaux({
+      lignes: v.lignes,
+      remiseGlobalePct: v.remiseGlobalePct,
+      franchiseTva: v.franchiseTva,
+    });
+  });
+
   // Un raccourci : "this.lignes" au lieu de "this.form.controls.lignes".
   get lignes() {
     return this.form.controls.lignes;
@@ -52,7 +74,6 @@ export class Editeur {
   get siret() {
     return this.form.controls.emetteur.controls.siret;
   }
-
 
   ajouterLigne(): void {
     this.lignes.push(this.creerLigne());
