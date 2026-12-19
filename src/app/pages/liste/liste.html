@@ -1,0 +1,56 @@
+<div class="mb-4 flex items-center justify-between gap-4">
+  <h2 class="text-lg font-semibold">Mes devis</h2>
+  <a routerLink="/devis/nouveau" class="rounded bg-slate-800 px-3 py-2 text-sm text-white">
+    + Nouveau devis
+  </a>
+</div>
+
+@if (aucunDevis()) {
+  <p class="rounded border p-4 text-slate-600">
+    Aucun devis enregistré pour l'instant. Créez-en un avec « Nouveau devis ».
+  </p>
+} @else {
+  <input
+    type="search"
+    [formControl]="recherche"
+    placeholder="Rechercher un numéro ou un client"
+    class="mb-4 w-full rounded border p-2"
+  />
+
+  @if (lignes().length === 0) {
+    <p class="text-slate-600">Aucun devis ne correspond à cette recherche.</p>
+  } @else {
+    <table class="w-full text-left text-sm">
+      <thead class="border-b text-slate-600">
+        <tr>
+          <th class="py-2">Numéro</th>
+          <th>Date</th>
+          <th>Client</th>
+          <th class="text-right">Total TTC</th>
+          <th class="pl-4">Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ligne of lignes(); track ligne.devis.id) {
+          <tr class="border-b">
+            <td class="py-2 font-medium">{{ ligne.devis.numero }}</td>
+            <td>{{ ligne.devis.dateCreation | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ ligne.devis.client.nom }}</td>
+            <td class="text-right">{{ ligne.totalTtc | currency: 'EUR' }}</td>
+            <td class="pl-4">{{ ligne.devis.statut }}</td>
+            <td class="text-right">
+              <a [routerLink]="['/devis', ligne.devis.id]" class="mr-3 underline">Ouvrir</a>
+              <button type="button" (click)="dupliquer(ligne.devis)" class="mr-3 underline">
+                Dupliquer
+              </button>
+              <button type="button" (click)="supprimer(ligne.devis)" class="text-red-600">
+                Supprimer
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

@@ -1,10 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { provideRouter } from '@angular/router';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      // Un routeur vide suffit : on ne teste pas la navigation,
+      // seulement que l'appli s'affiche (le menu utilise RouterLink).
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
