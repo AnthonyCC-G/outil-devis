@@ -1,4 +1,7 @@
-<h2 class="mb-4 text-lg font-semibold">{{ titre() }}</h2>
+<div class="mb-4 flex items-center justify-between gap-4">
+  <h2 class="text-lg font-semibold">{{ titre() }}</h2>
+  <a routerLink="/devis" class="text-sm underline">← Retour à la liste</a>
+</div>
 
 @if (introuvable()) {
   <p class="rounded border p-4">
