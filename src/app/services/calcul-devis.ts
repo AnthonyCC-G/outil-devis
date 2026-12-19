@@ -18,6 +18,9 @@ export interface TotauxDevis {
   totalTtc: number;
 }
 
+// Les seules données nécessaires au calcul : pas besoin du client, des dates, etc.
+export type DonneesCalcul = Pick<Devis, 'lignes' | 'remiseGlobalePct' | 'franchiseTva'>;
+
 // providedIn: 'root' = une seule instance partagée dans toute l'application.
 @Injectable({ providedIn: 'root' })
 export class CalculDevis {
@@ -32,7 +35,7 @@ export class CalculDevis {
   }
 
   // Calcule tous les totaux d'un devis.
-  calculerTotaux(devis: Devis): TotauxDevis {
+  calculerTotaux(devis: DonneesCalcul): TotauxDevis {
     // 1. Total HT brut : la somme de toutes les lignes.
     let totalHtBrut = 0;
     for (const ligne of devis.lignes) {
