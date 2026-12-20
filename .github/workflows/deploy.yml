@@ -4,8 +4,7 @@ name: Déploiement GitHub Pages
 on:
   # Se déclenche quand main reçoit un commit (donc au merge de develop, v1.0.0).
   push:
-    # temporaire test du déploiement depuis develop
-    branches: [main, develop]
+    branches: [main]
   # Permet aussi de le lancer à la main depuis l'onglet Actions de GitHub.
   workflow_dispatch:
 
