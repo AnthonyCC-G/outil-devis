@@ -1,0 +1,19 @@
+<header class="flex items-center justify-between bg-slate-800 p-4 text-white">
+  <h1 class="text-xl font-semibold">Outil Devis</h1>
+  <nav class="flex items-center gap-4 text-sm">
+    <a routerLink="/devis" class="hover:underline">Mes devis</a>
+    <a routerLink="/devis/nouveau" class="hover:underline">Nouveau devis</a>
+    <!-- Le texte indique l'action du clic : en clair on propose « sombre », et inversement. -->
+    <button
+      type="button"
+      (click)="theme.basculer()"
+      class="rounded border border-white/40 px-2 py-1 hover:bg-white/10"
+    >
+      {{ theme.theme() === 'clair' ? 'Mode sombre' : 'Mode clair' }}
+    </button>
+  </nav>
+</header>
+
+<main class="mx-auto max-w-4xl p-4">
+  <router-outlet />
+</main>

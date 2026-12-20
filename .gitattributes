@@ -1,0 +1,3 @@
+# Fins de ligne : on utilise LF partout (dans le dépôt comme dans le dossier de travail),
+# pour ne plus voir de fichiers "modifiés" qui ne le sont pas.
+* text=auto eol=lf
