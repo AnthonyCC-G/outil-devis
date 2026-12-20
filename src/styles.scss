@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 /* Redéfinit la variante « dark: » : elle s'active quand un parent porte la classe .dark
    (et non plus selon le réglage du système). Le bouton ajoutera/retirera cette classe sur <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
